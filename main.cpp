@@ -164,6 +164,90 @@ void run_hit_rate_experiment(const std::string& title, int capacity, const std::
     std::cout << "\n";
 }
 
+// 실험 3: 스캔 크기(Scan Burst Size) 변화에 따른 적중률 비교
+void run_scan_size_experiment()
+{
+    std::cout << "============================================================\n";
+    std::cout << "[실험 3] 스캔 크기 변화에 따른 적중률 비교 (Cap: 100, Hot: 70)\n";
+    std::cout << "============================================================\n";
+    std::cout << std::left << std::setw(12) << "Scan Size"
+              << std::setw(14) << "FIFO (%)"
+              << std::setw(14) << "LRU (%)"
+              << std::setw(16) << "SLRU 50% (%)"
+              << "SLRU 80% (%)\n";
+    std::cout << "------------------------------------------------------------\n";
+
+    std::vector<int> scan_sizes = {50, 100, 150, 300};
+    int cap = 100;
+    int ops = 100000;
+
+    for (size_t i = 0; i < scan_sizes.size(); i++)
+    {
+        int s = scan_sizes[i];
+        std::vector<int> wl = generate_scan_workload(ops, 70, s, 300, 42);
+
+        FIFOCache fifo(cap);
+        LRUCache lru(cap);
+        SLRUCache slru50(cap, 0.5);
+        SLRUCache slru80(cap, 0.8);
+
+        run_workload(fifo, wl);
+        run_workload(lru, wl);
+        run_workload(slru50, wl);
+        run_workload(slru80, wl);
+
+        std::cout << std::left << std::setw(12) << s
+                  << std::fixed << std::setprecision(2)
+                  << std::setw(14) << fifo.get_hit_rate()
+                  << std::setw(14) << lru.get_hit_rate()
+                  << std::setw(16) << slru50.get_hit_rate()
+                  << slru80.get_hit_rate() << "\n";
+    }
+    std::cout << "\n";
+}
+
+// 실험 4: 핵심 데이터(Hot Keys) 개수 변화에 따른 적중률 비교
+void run_hot_keys_experiment()
+{
+    std::cout << "============================================================\n";
+    std::cout << "[실험 4] Hot 키 개수 변화에 따른 적중률 비교 (Cap: 100, Scan: 150)\n";
+    std::cout << "============================================================\n";
+    std::cout << std::left << std::setw(12) << "Hot Keys"
+              << std::setw(14) << "FIFO (%)"
+              << std::setw(14) << "LRU (%)"
+              << std::setw(16) << "SLRU 50% (%)"
+              << "SLRU 80% (%)\n";
+    std::cout << "------------------------------------------------------------\n";
+
+    std::vector<int> hot_counts = {50, 70, 90, 110};
+    int cap = 100;
+    int ops = 100000;
+
+    for (size_t i = 0; i < hot_counts.size(); i++)
+    {
+        int h = hot_counts[i];
+        std::vector<int> wl = generate_scan_workload(ops, h, 150, 300, 42);
+
+        FIFOCache fifo(cap);
+        LRUCache lru(cap);
+        SLRUCache slru50(cap, 0.5);
+        SLRUCache slru80(cap, 0.8);
+
+        run_workload(fifo, wl);
+        run_workload(lru, wl);
+        run_workload(slru50, wl);
+        run_workload(slru80, wl);
+
+        std::cout << std::left << std::setw(12) << h
+                  << std::fixed << std::setprecision(2)
+                  << std::setw(14) << fifo.get_hit_rate()
+                  << std::setw(14) << lru.get_hit_rate()
+                  << std::setw(16) << slru50.get_hit_rate()
+                  << slru80.get_hit_rate() << "\n";
+    }
+    std::cout << "\n";
+}
+
 int main()
 {
     // 1. 자료구조 속도 벤치마크
@@ -180,5 +264,8 @@ int main()
     std::vector<int> workload_b = generate_scan_workload(ops, 70, 150, 300, 42);
     run_hit_rate_experiment("[실험 2-B] 스캔 오염 패턴 (Scan Pollution)", cap, workload_b);
 
+    // 4. 추가 민감도 분석 (스캔 크기 변화 / Hot 키 개수 변화)
+    run_scan_size_experiment();
+    run_hot_keys_experiment();
     return 0;
 }
